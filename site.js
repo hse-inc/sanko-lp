@@ -88,3 +88,22 @@
   }));
   dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.closest('.pop__x')) dlg.close(); });
 })();
+
+/* 4. FV のオモテ ⇄ ウラ（p1。りょうさん 12/2「表と裏が分かりやすいように、画像や背景を切り替える」）
+ *    p1 にいる間、4.5 秒ごとに場面ごと切り替える（オモテ＝屋内・白い地／ウラ＝青空のデジタルの地）。画面を押しても切り替わる
+ *    検査の道具・動きを減らす設定ではオモテのまま止める
+ */
+(() => {
+  const fv = document.querySelector('.p1 .fv');
+  if (!fv) return;
+  const still = navigator.webdriver || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let t = null;
+  const flip = () => fv.classList.toggle('is-ura');
+  const stop = () => { clearInterval(t); t = null; };
+  fv.addEventListener('click', () => { flip(); if (t) { stop(); t = setInterval(flip, 4500); } });
+  document.addEventListener('pagechange', (e) => {
+    stop();
+    fv.classList.remove('is-ura');
+    if (!still && e.detail.page.id === 'p1') t = setInterval(flip, 4500);
+  });
+})();
