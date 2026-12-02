@@ -55,7 +55,7 @@
 })();
 
 /* 2. オモテ・ウラのカード（p2。シート J4「カード形式で、クリックしたら裏返る」）
- *    押すと裏返る（もう一度で戻る）。ページに入って 1.6 秒後に「ウラ」のカードを1回だけ自動で裏返し、触れることを見せる
+ *    押すと裏返る（もう一度で戻る）。タップしなくても自動で裏返る（りょうさん 12/2）
  */
 (() => {
   const cards = document.querySelectorAll('.flip');
@@ -63,30 +63,18 @@
     const on = c.classList.toggle('is-flip');
     c.setAttribute('aria-pressed', on ? 'true' : 'false');
   }));
-  let hintT = null;
+  let loop = null;
+  const timers = [];
+  const stopAll = () => { clearInterval(loop); timers.forEach(clearTimeout); timers.length = 0; cards.forEach((c) => c.classList.remove('is-flip')); };
   document.addEventListener('pagechange', (e) => {
-    clearTimeout(hintT);
-    const card = e.detail.page.querySelector('.flip--ura');
-    if (!card || navigator.webdriver || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    hintT = setTimeout(() => {
-      card.classList.add('is-flip');
-      hintT = setTimeout(() => card.classList.remove('is-flip'), 1600);
-    }, 1600);
+    stopAll();
+    if (!e.detail.page.querySelector('.flip') || navigator.webdriver || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const turn = () => cards.forEach((c, k) => timers.push(setTimeout(() => {
+      const on = c.classList.toggle('is-flip'); c.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }, 1200 * k)));
+    timers.push(setTimeout(turn, 1400));
+    loop = setInterval(turn, 3600);
   });
-})();
-
-/* 3. 写真の拡大（p3。シート J5「写真をクリックしたら、ポップアップが出てくるような感じ」）
- *    写真のカードを押すと、その写真を大きく出す。背景・×・Esc で閉じる
- */
-(() => {
-  const dlg = document.querySelector('.pop');
-  if (!dlg || typeof dlg.showModal !== 'function') return;
-  const img = dlg.querySelector('.pop__img');
-  document.querySelectorAll('[data-pop]').forEach((b) => b.addEventListener('click', () => {
-    img.src = b.dataset.pop;
-    dlg.showModal();
-  }));
-  dlg.addEventListener('click', (e) => { if (e.target === dlg || e.target.closest('.pop__x')) dlg.close(); });
 })();
 
 /* 4. FV のオモテ ⇄ ウラ（p1。りょうさん 12/2「表と裏が分かりやすいように、画像や背景を切り替える」）
